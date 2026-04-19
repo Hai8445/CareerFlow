@@ -1,0 +1,79 @@
+workflow:
+  name: careerflow-cv-generator
+  description: CareerFlow CV generation layer — generates UK ATS-compliant CVs and tailored cover letters using Claude.
+  environment:
+    - name: ANTHROPIC_API_KEY
+      secret: true
+  input:
+    type: http_webhook
+  steps:
+    - type: add_uuid
+      field: meta.cv_generation_id
+    - type: add_timestamp
+      field: meta.cv_generated_at
+    - type: anthropic_chat
+      api_key: ${env:ANTHROPIC_API_KEY}
+      model: claude-opus-4-5
+      max_tokens: 1200
+      system: |
+        You are a UK careers advisor and professional CV writer.
+        Produce a UK-style, ATS-compliant CV.
+        No photos. No personal data. 1–2 pages.
+      prompt: |
+        Degree: ${degree}
+        Target role: ${target_role}
+        Job description:
+        ${job_description}
+      output_to: generated_cv
+    - type: anthropic_chat
+      api_key: ${env:ANTHROPIC_API_KEY}
+      model: claude-opus-4-5
+      max_tokens: 500
+      system: |
+        Write a concise UK-style cover letter.
+      prompt: |
+        Degree: ${degree}
+        Target role: ${target_role}
+        Job description:
+        ${job_description}
+      output_to: generated_cover_letter
+    - type: print
+
+workflow:
+  name: my-workflow
+  description: ''
+  input:
+    type: http_webhook
+  steps:
+    - type: invoke_workflow
+      workflow_id: 9ff5d38a-6f65-45e0-b789-62594b0f6687
+    - type: invoke_workflow
+      workflow_id: 53095e7e-c2b0-43e8-ae8b-3d8bfe664908
+
+workflow:
+  name: cv-optimizer-hack
+  environment:
+    - name: ANTHROPIC_API_KEY
+      secret: true
+    - name: DISCORD_WEBHOOK_URL
+      secret: true
+  input:
+    type: http_webhook
+  steps:
+    - type: anthropic_chat
+      api_key: ${env:ANTHROPIC_API_KEY}
+      model: claude-opus-4-5
+      max_tokens: 4096
+      system: |
+        You are a tech recruiter. Optimize the CV for the Job Description provided.
+        Return a short recommendation and a list of missing skills in plain text.
+      prompt: |
+        CV:
+        ${cv}
+
+        Job Description:
+        ${job_description}
+      output_to: cv_result
+    - type: discord_webhook
+      webhook_url: ${env:DISCORD_WEBHOOK_URL}
+      content: "${cv_result}"

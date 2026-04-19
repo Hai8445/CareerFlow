@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Optimiser</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        body { 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+            margin: 0;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 800px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #0f172a;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #334155;
+        }
+
+        textarea { 
+            width: 100%; 
+            height: 150px; 
+            margin-bottom: 24px; 
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 15px;
+            box-sizing: border-box;
+            resize: vertical;
+            transition: all 0.2s ease;
+            background-color: #fcfcfc;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            background-color: #ffffff;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.2s ease;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+        }
+
+        button:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        #loading { 
+            display: none; 
+            text-align: center;
+            color: var(--primary); 
+            font-weight: 600; 
+            margin-top: 20px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        h2 {
+            margin-top: 40px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 20px;
+        }
+
+        pre { 
+            background: #f1f5f9; 
+            padding: 20px; 
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            white-space: pre-wrap; 
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tailor Your CV & Find Projects</h1>
+        <div class="subtitle">Paste your details below to generate an optimised application.</div>
+
+        <label for="cvInput">Your Current CV:</label>
+        <textarea id="cvInput" placeholder="Paste your CV text here..."></textarea>
+
+        <label for="jobInput">The Job Description:</label>
+        <textarea id="jobInput" placeholder="Paste the target job description here..."></textarea>
+
+        <button id="optimiseBtn">Optimise My CV!</button>
+
+        <div id="loading">Optimising... Please wait...</div>
+
+        <h2>Results</h2>
+        <div id="resultsArea">
+            <p style="color: #94a3b8; font-style: italic; text-align: center;">Your optimised CV will appear here.</p>
+        </div>
+    </div>
+
+    <script>
+        const ELTR_WEBHOOK_URL = "ELTR_API_KEY";
+
+        const btn = document.getElementById("optimiseBtn");
+
+        btn.addEventListener("click", async () => {
+            const cvText = document.getElementById("cvInput").value;
+            const jobText = document.getElementById("jobInput").value;
+            const resultsArea = document.getElementById("resultsArea");
+            const loading = document.getElementById("loading");
+
+            if (!cvText || !jobText) {
+                alert("Please paste both your CV and the Job Description!");
+                return;
+            }
+
+            if (cvText.length > 10000 || jobText.length > 10000) {
+                alert("Input too long! Please shorten your CV or Job Description.");
+                return;
+            }
+
+            btn.disabled = true;
+            loading.style.display = "block";
+            resultsArea.innerHTML = "";
+
+            const dataToSend = {
+                cv: cvText,
+                job_description: jobText
+            };
+
+            try {
+                const response = await fetch(ELTR_WEBHOOK_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain" },
+                    body: JSON.stringify(dataToSend)
+                });
+
+                if (!response.ok) throw new Error("Request failed!");
+
+                const result = await response.text();
+                resultsArea.innerHTML = `<pre>${result}</pre>`;
+
+            } catch (error) {
+                resultsArea.innerHTML = `<p style="color:#ef4444; text-align: center; font-weight: bold;">Error: ${error.message}</p>`;
+            } finally {
+                loading.style.display = "none";
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
